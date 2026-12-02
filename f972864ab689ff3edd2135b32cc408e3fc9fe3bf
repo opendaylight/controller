@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c1e13c3c_388f6c76",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-02T13:41:08Z",
+      "side": 1,
+      "message": "probably would need some cherry-picks from https://git.opendaylight.org/gerrit/c/controller/+/120790/1 chain",
+      "revId": "f972864ab689ff3edd2135b32cc408e3fc9fe3bf",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
