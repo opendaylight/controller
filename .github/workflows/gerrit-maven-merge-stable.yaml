@@ -33,7 +33,7 @@ jobs:
       matrix:
         GERRIT_BRANCH:
           - "11.0.x"
-          - "12.0.x"
+          - "13.0.x"
     concurrency:
       # Shares the group gerrit-maven-merge.yaml uses, because job-level and
       # workflow-level groups live in one namespace: a branch is then never
