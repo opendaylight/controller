@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "controller-testlib"
+# Only the trailing devN is maintained here: bump it with every change to the
+# library. The release part is replaced by the pom.xml version at build time,
+# and devN is dropped when the pom.xml is not a SNAPSHOT.
+version = "14.0.5.dev2"
+description = "Domain-neutral helpers shared by OpenDaylight PyTest suites"
+license = "EPL-1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "allure-pytest>=2.14,<3",
+    "Jinja2>=3.1,<4",
+    "jmespath>=1.0,<2",
+    "paramiko>=4.0,<5",
+    "psutil>=7.0,<8",
+    "pydantic>=2.12,<3",
+    "pydantic-settings>=2.11,<3",
+    "pytest>=8.4,<10",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = "-p pytester"

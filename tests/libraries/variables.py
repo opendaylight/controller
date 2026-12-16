@@ -8,17 +8,14 @@
 # These variables are considered global and immutable, so their names are in ALL_CAPS.
 #
 
-from pydantic_settings import BaseSettings
+from controller_testlib.variables import ControllerVariables
 
 
-class Variables(BaseSettings):
+class Variables(ControllerVariables):
     """
     Defines all global test settings, which can be overridden by environment
     variables.
     """
-
-    ODL_IP: str = "127.0.0.1"
-    KARAF_LOG_LEVEL: str = "INFO"
 
 
 variables = Variables()
