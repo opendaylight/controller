@@ -71,7 +71,7 @@ jobs:
   maven-verify:
     needs: prepare
     # yamllint disable-line rule:line-length
-    uses: lfit/releng-reusable-workflows/.github/workflows/compose-maven-verify.yaml@7160acea1ed87afafe3f863f27f6bfd374e9ce19 # v0.12.0
+    uses: lfit/releng-reusable-workflows/.github/workflows/compose-maven-verify.yaml@a3c4d8f99fe87e0f434b78fec69f34a74098565a # v0.13.0
     with:
       GERRIT_BRANCH: ${{ inputs.GERRIT_BRANCH }}
       GERRIT_CHANGE_ID: ${{ inputs.GERRIT_CHANGE_ID }}
