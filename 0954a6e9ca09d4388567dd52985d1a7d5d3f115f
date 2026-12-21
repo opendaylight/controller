@@ -23,6 +23,30 @@
       },
       "revId": "0954a6e9ca09d4388567dd52985d1a7d5d3f115f",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ea165bdf_47451d05",
+        "filename": "raft/sal-akka-raft/src/main/java/org/opendaylight/controller/cluster/raft/spi/EnabledRaftStorage.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 154,
+      "author": {
+        "id": 9231
+      },
+      "writtenOn": "2026-12-21T13:49:11Z",
+      "side": 1,
+      "message": "Abandoning. The hang was seen once during a TPCE master/slave test run and hasn\u0027t recurred, so I can\u0027t provide a thread dump.",
+      "parentUuid": "46faee9a_385ce804",
+      "range": {
+        "startLine": 154,
+        "startChar": 16,
+        "endLine": 154,
+        "endChar": 35
+      },
+      "revId": "0954a6e9ca09d4388567dd52985d1a7d5d3f115f",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ],
   "submitRequirementResults": [
