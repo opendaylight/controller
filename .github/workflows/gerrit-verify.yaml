@@ -74,7 +74,7 @@ jobs:
   maven-verify:
     needs: prepare
     # yamllint disable-line rule:line-length
-    uses: lfit/releng-reusable-workflows/.github/workflows/compose-maven-verify.yaml@a3c4d8f99fe87e0f434b78fec69f34a74098565a # v0.13.0
+    uses: lfit/releng-reusable-workflows/.github/workflows/compose-maven-verify.yaml@9ac4c7573b04aed4389533c157d6d92c1f789b39 # v0.13.1
     with:
       GERRIT_BRANCH: ${{ inputs.GERRIT_BRANCH }}
       GERRIT_CHANGE_ID: ${{ inputs.GERRIT_CHANGE_ID }}
@@ -100,7 +100,7 @@ jobs:
   pre-commit-linting:
     needs: prepare
     # yamllint disable-line rule:line-length
-    uses: lfit/releng-reusable-workflows/.github/workflows/compose-repo-linting.yaml@a3c4d8f99fe87e0f434b78fec69f34a74098565a # v0.13.0
+    uses: lfit/releng-reusable-workflows/.github/workflows/compose-repo-linting.yaml@9ac4c7573b04aed4389533c157d6d92c1f789b39 # v0.13.1
     with:
       GERRIT_BRANCH: ${{ inputs.GERRIT_BRANCH }}
       GERRIT_CHANGE_ID: ${{ inputs.GERRIT_CHANGE_ID }}
@@ -115,7 +115,7 @@ jobs:
   tox-verify:
     needs: prepare
     # yamllint disable-line rule:line-length
-    uses: lfit/releng-reusable-workflows/.github/workflows/gerrit-compose-required-tox-verify.yaml@a3c4d8f99fe87e0f434b78fec69f34a74098565a # v0.13.0
+    uses: lfit/releng-reusable-workflows/.github/workflows/gerrit-compose-required-tox-verify.yaml@9ac4c7573b04aed4389533c157d6d92c1f789b39 # v0.13.1
     with:
       GERRIT_BRANCH: ${{ inputs.GERRIT_BRANCH }}
       GERRIT_CHANGE_ID: ${{ inputs.GERRIT_CHANGE_ID }}
