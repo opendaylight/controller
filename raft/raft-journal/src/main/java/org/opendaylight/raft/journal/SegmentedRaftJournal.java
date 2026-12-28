@@ -307,19 +307,13 @@ public final class SegmentedRaftJournal implements RaftJournal {
 
         final var segmentsMap = new TreeMap<Long, Segment>();
 
-        // Iterate through all files in the log directory.
-        final var files = directory.toFile().listFiles(File::isFile);
-        if (files == null) {
-            throw new IOException("Failed to list journal directory " + directory);
-        }
-        for (var file : files) {
-
-            // If the file looks like a segment file, attempt to load the segment.
-            final var filePath = file.toPath();
-            if (SegmentFile.isSegmentFile(name, filePath)) {
+        // Iterate through all files in the log directory, and if a file looks like a segment file, attempt to load
+        // the segment.
+        try (var paths = Files.newDirectoryStream(directory, this::isSegmentFile)) {
+            for (var path : paths) {
                 final SegmentFile segmentFile;
                 try {
-                    segmentFile = SegmentFile.openExisting(filePath, allocator);
+                    segmentFile = SegmentFile.openExisting(path, allocator);
                 } catch (IOException e) {
                     segmentsMap.values().forEach(Segment::close);
                     throw e;
@@ -359,6 +353,10 @@ public final class SegmentedRaftJournal implements RaftJournal {
         }
 
         return new ConcurrentSkipListMap<>(segmentsMap);
+    }
+
+    private boolean isSegmentFile(final Path path) {
+        return Files.isRegularFile(path) && SegmentFile.isSegmentFile(name, path);
     }
 
     /**
