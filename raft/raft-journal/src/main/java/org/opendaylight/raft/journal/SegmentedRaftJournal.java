@@ -41,7 +41,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class SegmentedRaftJournal implements RaftJournal {
     private static final Logger LOG = LoggerFactory.getLogger(SegmentedRaftJournal.class);
-    private static final int SEGMENT_BUFFER_FACTOR = 3;
+    private static final long SEGMENT_BUFFER_FACTOR = 3;
 
     private final ConcurrentSkipListMap<@NonNull Long, org.opendaylight.raft.journal.Segment> segments;
     private final Collection<EntryReader> readers = ConcurrentHashMap.newKeySet();
@@ -308,7 +308,11 @@ public final class SegmentedRaftJournal implements RaftJournal {
         final var segmentsMap = new TreeMap<Long, Segment>();
 
         // Iterate through all files in the log directory.
-        for (var file : directory.toFile().listFiles(File::isFile)) {
+        final var files = directory.toFile().listFiles(File::isFile);
+        if (files == null) {
+            throw new IOException("Failed to list journal directory " + directory);
+        }
+        for (var file : files) {
 
             // If the file looks like a segment file, attempt to load the segment.
             final var filePath = file.toPath();
