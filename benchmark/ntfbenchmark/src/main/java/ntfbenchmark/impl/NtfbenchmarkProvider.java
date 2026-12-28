@@ -77,23 +77,22 @@ public final class NtfbenchmarkProvider implements AutoCloseable {
         final int producerCount = input.getProducers().intValue();
         final int listenerCount = input.getListeners().intValue();
         final int iterations = input.getIterations().intValue();
-        final int payloadSize = input.getIterations().intValue();
+        final int payloadSize = input.getPayloadSize().intValue();
 
         final var producers = new ArrayList<AbstractNtfbenchProducer>(producerCount);
         for (int i = 0; i < producerCount; i++) {
-            producers.add(new NtfbenchBlockingProducer(publishService, iterations, payloadSize));
+            producers.add(input.getProducerType() == ProducerType.BLOCKING
+                ? new NtfbenchBlockingProducer(publishService, iterations, payloadSize)
+                : new NtfbenchNonblockingProducer(publishService, iterations, payloadSize));
         }
         int expectedCntPerListener = producerCount * iterations;
 
         final var listeners = new ArrayList<NtfbenchTestListener>(listenerCount);
         final var registrations = new ArrayList<Registration>(listenerCount);
         for (int i = 0; i < listenerCount; i++) {
-            final NtfbenchTestListener listener;
-            if (input.getProducerType() == ProducerType.BLOCKING) {
-                listener = new NtfbenchWTCListener(payloadSize, expectedCntPerListener);
-            } else {
-                listener = new NtfbenchTestListener(payloadSize);
-            }
+            final var listener = input.getProducerType() == ProducerType.BLOCKING
+                ? new NtfbenchWTCListener(payloadSize, expectedCntPerListener)
+                : new NtfbenchTestListener(payloadSize);
             listeners.add(listener);
             registrations.add(listenService.registerListener(Ntfbench.class, listener));
         }
@@ -114,8 +113,11 @@ public final class NtfbenchmarkProvider implements AutoCloseable {
                 for (var listener : listeners) {
                     listener.getAllDone().get();
                 }
-            } catch (final InterruptedException | ExecutionException e) {
-                LOG.error("Out of time: test did not finish within the {} min deadline ", TEST_TIMEOUT, e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                LOG.error("Test interrupted", e);
+            } catch (ExecutionException e) {
+                LOG.error("Out of time: test did not finish within the {} min deadline", TEST_TIMEOUT, e);
             }
 
             final long producerEndTime = System.nanoTime();
@@ -133,20 +135,23 @@ public final class NtfbenchmarkProvider implements AutoCloseable {
 
             LOG.info("Test Done");
 
-            for (final AbstractNtfbenchProducer abstractNtfbenchProducer : producers) {
+            for (var abstractNtfbenchProducer : producers) {
                 allProducersOk += abstractNtfbenchProducer.getNtfOk();
                 allProducersError += abstractNtfbenchProducer.getNtfError();
             }
 
-            final StartTestOutput output = new StartTestOutputBuilder()
-                .setProducerElapsedTime(Uint32.valueOf(producerElapsedTime / 1000000))
-                .setListenerElapsedTime(Uint32.valueOf(listenerElapsedTime / 1000000))
+            final var output = new StartTestOutputBuilder()
+                .setProducerElapsedTime(Uint32.valueOf(producerElapsedTime / 1_000_000))
+                .setListenerElapsedTime(Uint32.valueOf(listenerElapsedTime / 1_000_000))
                 .setListenerOk(Uint32.valueOf(allListeners))
                 .setProducerOk(Uint32.valueOf(allProducersOk))
                 .setProducerError(Uint32.valueOf(allProducersError))
-                .setProducerRate(
-                    Uint32.valueOf((allProducersOk + allProducersError) * 1000000000 / producerElapsedTime))
-                .setListenerRate(Uint32.valueOf(allListeners * 1000000000 / listenerElapsedTime))
+                .setProducerRate(producerElapsedTime > 0
+                    ? Uint32.valueOf((allProducersOk + allProducersError) * 1_000_000_000L / producerElapsedTime)
+                    : Uint32.ZERO)
+                .setListenerRate(listenerElapsedTime > 0
+                    ? Uint32.valueOf(allListeners * 1_000_000_000L / listenerElapsedTime)
+                    : Uint32.ZERO)
                 .build();
             return RpcResultBuilder.success(output).buildFuture();
         } finally {
