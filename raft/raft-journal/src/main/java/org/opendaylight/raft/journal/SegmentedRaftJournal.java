@@ -142,8 +142,14 @@ public final class SegmentedRaftJournal implements RaftJournal {
      * Asserts that enough disk space is available to allocate a new segment.
      */
     private void assertDiskSpace() throws StorageExhaustedException {
-        // FIXME: Use FileStore.getUsableSpace() instead
-        if (directory.toFile().getUsableSpace() < maxSegmentSize * SEGMENT_BUFFER_FACTOR) {
+        final long usableSpace;
+        try {
+            usableSpace = Files.getFileStore(directory).getUsableSpace();
+        } catch (IOException e) {
+            throw new StorageExhaustedException("Cannot ascertain available space", e);
+        }
+
+        if (usableSpace < maxSegmentSize * SEGMENT_BUFFER_FACTOR) {
             throw new StorageExhaustedException("Not enough space to allocate a new journal segment");
         }
     }

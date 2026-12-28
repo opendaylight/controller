@@ -32,4 +32,15 @@ public final class StorageExhaustedException extends IOException {
     public StorageExhaustedException(final String message) {
         super(message);
     }
+
+    /**
+     * Default constructor.
+     *
+     * @param message the message
+     * @param cause the cause
+     * @since 14.0.6
+     */
+    public StorageExhaustedException(final String message, final Exception cause) {
+        super(message, cause);
+    }
 }
