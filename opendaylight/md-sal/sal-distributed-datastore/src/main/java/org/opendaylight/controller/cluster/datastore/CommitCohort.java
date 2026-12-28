@@ -274,11 +274,14 @@ final class CommitCohort {
     }
 
     void reportFailure(final Exception cause) {
+        final var failure = requireNonNull(cause);
         if (nextFailure == null) {
-            nextFailure = requireNonNull(cause);
+            nextFailure = failure;
         } else {
-            // FIXME: add suppressed exception
-            LOG.debug("Transaction {} already has a set failure, not updating it", transactionId(), cause);
+            if (nextFailure != failure) {
+                nextFailure.addSuppressed(failure);
+            }
+            LOG.debug("Transaction {} already has a set failure, adding suppressed cause", transactionId(), failure);
         }
     }
 
