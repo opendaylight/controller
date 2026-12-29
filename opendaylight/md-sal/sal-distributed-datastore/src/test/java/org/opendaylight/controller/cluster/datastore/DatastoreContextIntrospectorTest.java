@@ -259,4 +259,19 @@ public class DatastoreContextIntrospectorTest {
         assertEquals(44, shardContext.getShardTransactionIdleTimeout().toMinutes());
         assertTrue(shardContext.isPersistent());
     }
+
+    @Test
+    public void testUpdateWithManyPrefixedProperties() {
+        final Map<String, Object> properties = new HashMap<>();
+        properties.put("shard-transaction-idle-timeout-in-minutes", "22");
+        properties.put("operational.shard-transaction-idle-timeout-in-minutes", "33");
+        for (int i = 0; i < 25; ++i) {
+            properties.put("unknown-global-prop-" + i, "1");
+            properties.put("operational.unknown-prop-" + i, "1");
+        }
+
+        final DatastoreContextIntrospector operIntrospector = INTROSPECTOR_FACTORY.newInstance(OPERATIONAL);
+        assertTrue("updated", operIntrospector.update(properties));
+        assertEquals(33, operIntrospector.getContext().getShardTransactionIdleTimeout().toMinutes());
+    }
 }

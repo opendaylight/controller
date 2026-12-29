@@ -19,6 +19,7 @@ import java.lang.reflect.Method;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -309,8 +310,8 @@ public class DatastoreContextIntrospector {
         // Sort the property keys by putting the names prefixed with the data store type last. This
         // is done so data store specific settings are applied after global settings.
         final ArrayList<String> keys = new ArrayList<>(inKeys);
-        keys.sort((key1, key2) -> key1.startsWith(dataStoreTypePrefix) ? 1 :
-            key2.startsWith(dataStoreTypePrefix) ? -1 : key1.compareTo(key2));
+        keys.sort(Comparator.comparing((final String key) -> key.startsWith(dataStoreTypePrefix))
+            .thenComparing(Comparator.naturalOrder()));
         return keys;
     }
 
