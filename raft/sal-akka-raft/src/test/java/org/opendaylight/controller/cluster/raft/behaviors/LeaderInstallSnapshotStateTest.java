@@ -7,7 +7,9 @@
  */
 package org.opendaylight.controller.cluster.raft.behaviors;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,6 +50,63 @@ class LeaderInstallSnapshotStateTest {
             }
 
             assertEquals(chunkIndex, fts.getTotalChunks());
+        }
+    }
+
+    @Test
+    void testShortReadInputStream() throws IOException {
+        final var expected = new byte[100];
+        for (int i = 0; i < expected.length; ++i) {
+            expected[i] = (byte) i;
+        }
+
+        final var source = new SizedStreamSource() {
+            @Override
+            public long size() {
+                return expected.length;
+            }
+
+            @Override
+            public InputStream openStream() {
+                return new InputStream() {
+                    private int pos;
+
+                    @Override
+                    public int read() {
+                        return pos < expected.length ? expected[pos++] & 0xff : -1;
+                    }
+
+                    @Override
+                    public int read(final byte[] bytes, final int off, final int len) {
+                        Objects.checkFromIndexSize(off, len, bytes.length);
+                        if (pos >= expected.length) {
+                            return -1;
+                        }
+                        // Simulate block-bounded streams (e.g., LZ4FrameInputStream) returning short reads
+                        final int count = Math.min(Math.min(len, 17), expected.length - pos);
+                        System.arraycopy(expected, pos, bytes, off, count);
+                        pos += count;
+                        return count;
+                    }
+                };
+            }
+        };
+
+        try (var fts = new LeaderInstallSnapshotState(40, "short-read-test")) {
+            assertTrue(fts.toString().contains("snapshotSize=-1"));
+            fts.setSnapshotBytes(source);
+
+            assertArrayEquals(Arrays.copyOfRange(expected, 0, 40), fts.getNextChunk());
+            fts.markSendStatus(true);
+            fts.incrementChunkIndex();
+
+            assertArrayEquals(Arrays.copyOfRange(expected, 40, 80), fts.getNextChunk());
+            fts.markSendStatus(true);
+            fts.incrementChunkIndex();
+
+            assertArrayEquals(Arrays.copyOfRange(expected, 80, 100), fts.getNextChunk());
+            fts.markSendStatus(true);
+            assertTrue(fts.isLastChunk(fts.getChunkIndex()));
         }
     }
 

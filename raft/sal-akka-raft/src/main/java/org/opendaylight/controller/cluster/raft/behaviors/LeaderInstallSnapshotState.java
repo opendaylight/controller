@@ -62,8 +62,9 @@ public final class LeaderInstallSnapshotState implements AutoCloseable {
             return;
         }
 
-        this.snapshotBytes = snapshotBytes.toSizedStreamSource();
-        snapshotInputStream = snapshotBytes.openStream();
+        final var sized = snapshotBytes.toSizedStreamSource();
+        snapshotInputStream = sized.openStream();
+        this.snapshotBytes = sized;
 
         final var snapshotSize = this.snapshotBytes.size();
         totalChunks = (int) (snapshotSize / snapshotChunkSize + (snapshotSize % snapshotChunkSize > 0 ? 1 : 0));
@@ -147,7 +148,7 @@ public final class LeaderInstallSnapshotState implements AutoCloseable {
             }
 
             currentChunk = new byte[size];
-            final var numRead = snapshotInputStream.read(currentChunk);
+            final var numRead = snapshotInputStream.readNBytes(currentChunk, 0, size);
             if (numRead != size) {
                 throw new IOException(
                     "The # of bytes read from the input stream, %d, does not match the expected # %d".formatted(
@@ -218,7 +219,7 @@ public final class LeaderInstallSnapshotState implements AutoCloseable {
                 .add("totalChunks", totalChunks)
                 .add("lastChunkHashCode", lastChunkHashCode)
                 .add("nextChunkHashCode", nextChunkHashCode)
-                .add("snapshotSize", snapshotBytes.size())
+                .add("snapshotSize", snapshotBytes != null ? snapshotBytes.size() : -1)
                 .add("chunkTimer", chunkTimer)
                 .toString();
     }
