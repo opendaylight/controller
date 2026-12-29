@@ -188,6 +188,38 @@ class UnsignedLongSetTest {
         assertRanges("[[0..10], [13..14]]", set);
     }
 
+    @Test
+    void testAddRangeDisjointCoveredSpanningAndMaxUnsigned() {
+        // Disjoint higher range must not delete existing lower range
+        var set = MutableUnsignedLongSet.of(1, 2);
+        set.addAll(MutableUnsignedLongSet.of(5, 6));
+        assertRanges("[[1..2], [5..6]]", set);
+
+        // Sub-range already covered by existing range must be a no-op
+        set = MutableUnsignedLongSet.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        set.addAll(MutableUnsignedLongSet.of(2, 3, 4, 5));
+        assertRanges("[[0..10]]", set);
+
+        // Spanning range between disjoint lower and higher ranges must coalesce intermediate entries
+        set = sparseSet();
+        set.addAll(MutableUnsignedLongSet.of(4, 5, 6, 7, 8, 9, 10, 11));
+        assertRanges("[[1..2], [4..11], [13..14]]", set);
+
+        // Right-adjacent range must coalesce with following range
+        set = MutableUnsignedLongSet.of(5, 6);
+        set.addAll(MutableUnsignedLongSet.of(3, 4));
+        assertRanges("[[3..6]]", set);
+
+        // Unsigned max value (-1L) must not overflow when coalescing
+        set = MutableUnsignedLongSet.of(0, 1, -3, -2);
+        set.addAll(MutableUnsignedLongSet.of(-2, -1));
+        assertRanges("[[0..1], [18446744073709551613..18446744073709551615]]", set);
+
+        set = MutableUnsignedLongSet.of(0, 1, -2, -1);
+        set.addAll(MutableUnsignedLongSet.of(-4, -3, -2, -1));
+        assertRanges("[[0..1], [18446744073709551612..18446744073709551615]]", set);
+    }
+
     private static MutableUnsignedLongSet sparseSet() {
         final var ret = MutableUnsignedLongSet.of(1, 2, 5, 6, 9, 10, 13, 14);
         assertRanges("[[1..2], [5..6], [9..10], [13..14]]", ret);

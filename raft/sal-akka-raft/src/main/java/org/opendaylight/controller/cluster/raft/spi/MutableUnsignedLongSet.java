@@ -107,83 +107,37 @@ public final class MutableUnsignedLongSet extends UnsignedLongSet implements Mut
     }
 
     private static void addRange(final NavigableSet<EntryImpl> ranges, final EntryImpl range) {
-        // If the start of the range is already covered by an existing range, we can expand that
-        final var headIt = ranges.headSet(range, true).descendingIterator();
-        final boolean hasFloor = headIt.hasNext();
-        if (hasFloor) {
-            final var floor = headIt.next();
-            if (Long.compareUnsigned(floor.upperBits(), range.upperBits()) < 0
-                && Long.compareUnsigned(floor.upperBits() + 1, range.lowerBits()) >= 0) {
-                headIt.remove();
-                ranges.add(expandFloor(ranges, floor, range.upperBits()));
+        long newLower = range.lowerBits();
+        long newUpper = range.upperBits();
+
+        final var floor = ranges.floor(range);
+        if (floor != null) {
+            final long floorUpper = floor.upperBits();
+            if (Long.compareUnsigned(floorUpper, newUpper) >= 0) {
+                // Already fully covered by floor
                 return;
             }
-        }
-
-        // If the end of the range is already covered by an existing range, we can expand that
-        final var tailIt = ranges.headSet(new Entry1(range.upperBits()), true).descendingIterator();
-        if (tailIt.hasNext()) {
-            final var upper = tailIt.next();
-            tailIt.remove();
-
-            // Quick check: if we did not find a lower range at all, we might be expanding the entire span, in which
-            // case upper needs to become the first entry
-            if (!hasFloor) {
-                ranges.headSet(upper, false).clear();
+            // floorUpper < newUpper guarantees floorUpper != -1L, so floorUpper + 1 cannot overflow
+            if (Long.compareUnsigned(floorUpper + 1, newLower) >= 0) {
+                ranges.remove(floor);
+                newLower = floor.lowerBits();
             }
-
-            ranges.add(expandCeiling(ranges, upper, range.lowerBits(), range.upperBits()));
-            return;
         }
 
-        // No luck, insert
-        ranges.add(range);
-    }
-
-    private static @NonNull EntryN expandFloor(final NavigableSet<EntryImpl> ranges, final EntryImpl floor,
-            final long upperBits) {
-        // Acquire any ranges after floor and clean them up
-        final var tailIt = ranges.tailSet(floor, false).iterator();
-        final long nextLower = upperBits + 1;
+        final var tailIt = ranges.tailSet(new Entry1(newLower), true).iterator();
         while (tailIt.hasNext()) {
-            final var tail = tailIt.next();
-            if (Long.compareUnsigned(tail.lowerBits(), nextLower) > 0) {
-                // There is gap, nothing more to cleanup
+            final var next = tailIt.next();
+            if (newUpper != -1L && Long.compareUnsigned(next.lowerBits(), newUpper + 1) > 0) {
                 break;
             }
-
-            // We can merge this entry into floor...
             tailIt.remove();
-
-            if (Long.compareUnsigned(tail.upperBits(), nextLower) >= 0) {
-                // ... but we need to expand floor accordingly and after that we are done
-                return floor.withUpperBits(tail.upperBits());
+            if (Long.compareUnsigned(next.upperBits(), newUpper) > 0) {
+                newUpper = next.upperBits();
+                break;
             }
         }
 
-        // Expand floor to include this range and we are done
-        return floor.withUpperBits(upperBits);
-    }
-
-    private static @NonNull EntryN expandCeiling(final NavigableSet<EntryImpl> ranges, final EntryImpl ceiling,
-            final long lowerBits, final long upperBits) {
-        if (Long.compareUnsigned(ceiling.upperBits(), upperBits) >= 0) {
-            // Upper end is already covered
-            return ceiling.withLowerBits(lowerBits);
-        }
-
-        // We are expanding the entry's upper boundary, we need to check if we need to coalesce following entries
-        long newUpper = upperBits;
-        final var tailIt = ranges.tailSet(ceiling, false).iterator();
-        if (tailIt.hasNext()) {
-            final var tail = tailIt.next();
-            if (Long.compareUnsigned(tail.lowerBits(), newUpper + 1) <= 0) {
-                tailIt.remove();
-                newUpper = tail.upperBits();
-            }
-        }
-
-        return new EntryN(lowerBits, newUpper);
+        ranges.add(new EntryN(newLower, newUpper));
     }
 
     // Provides compatibility with RangeSet<UnsignedLong> using [lower, upper + 1)
