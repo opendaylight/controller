@@ -43,7 +43,7 @@ public class SlicedMessageState<T> implements AutoCloseable {
     private final Consumer<Throwable> onFailureCallback;
     private final String logContext;
 
-    private int currentByteOffset = 0;
+    private long currentByteOffset = 0;
     private int currentSliceIndex = FIRST_SLICE_INDEX - 1;
     private int lastSliceHashCode = INITIAL_SLICE_HASH_CODE;
     private int currentSliceHashCode = INITIAL_SLICE_HASH_CODE;
@@ -163,7 +163,7 @@ public class SlicedMessageState<T> implements AutoCloseable {
      */
     public byte[] getNextSlice() throws IOException {
         currentSliceIndex++;
-        final int start;
+        final long start;
         if (currentSliceIndex == FIRST_SLICE_INDEX) {
             start = 0;
         } else {
@@ -183,7 +183,7 @@ public class SlicedMessageState<T> implements AutoCloseable {
                 start, size, currentSliceIndex);
 
         byte[] nextSlice = new byte[size];
-        int numRead = messageInputStream.read(nextSlice);
+        int numRead = messageInputStream.readNBytes(nextSlice, 0, size);
         if (numRead != size) {
             throw new IOException(
                 "The # of bytes read from the input stream, %d, does not match the expected # %d".formatted(
@@ -213,7 +213,7 @@ public class SlicedMessageState<T> implements AutoCloseable {
         messageInputStream = messageBytes.openStream();
     }
 
-    private int incrementByteOffset() {
+    private long incrementByteOffset() {
         currentByteOffset  += messageSliceSize;
         return currentByteOffset;
     }
