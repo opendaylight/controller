@@ -52,7 +52,7 @@ final class DiskFileReader extends FileReader {
     ByteBuf read(final int position, final int size) {
         // calculate logical seek distance between buffer's first byte and position and split flow between
         // forward-moving and backwards-moving code paths.
-        final int seek = bufferPosition - position;
+        final int seek = position - bufferPosition;
         return seek >= 0 ? forwardAndRead(seek, position, size) : rewindAndRead(-seek, position, size);
     }
 
@@ -67,19 +67,23 @@ final class DiskFileReader extends FileReader {
 
     private @NonNull ByteBuf forwardAndRead(final int seek, final int position, final int size) {
         final int remaining = buffer.writerIndex() - seek;
-        final int missing = remaining - size;
+        if (remaining <= 0) {
+            buffer.clear();
+            readAtLeast(position, size);
+            return setAndSlice(position, size);
+        }
+
+        final int missing = size - remaining;
         if (missing <= 0) {
             // fast path: we have the requested region
             return buffer.slice(seek, size).asReadOnly();
         }
 
         // We need to read more data, but let's salvage what we can:
-        // - set buffer position to seek, which means it points to the same as position
-        // - run compact, which moves everything between position and limit onto the beginning of buffer and
-        //   sets it up to receive more bytes
-        // - start the read accounting for the seek
-        buffer.writeBytes(buffer, seek, remaining);
-        readAtLeast(position + seek, missing);
+        // - discard bytes before seek so [seek, writerIndex) moves to the beginning of buffer
+        // - read the remaining missing bytes starting at position + remaining
+        buffer.setIndex(seek, buffer.writerIndex()).discardReadBytes();
+        readAtLeast(position + remaining, missing);
         return setAndSlice(position, size);
     }
 
