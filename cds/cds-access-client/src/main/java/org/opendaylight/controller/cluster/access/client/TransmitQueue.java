@@ -242,11 +242,12 @@ abstract sealed class TransmitQueue {
 
     private void transmitEntries(final int maxTransmit, final long now) {
         for (int i = 0; i < maxTransmit; ++i) {
-            final var entry = pending.poll();
+            final var entry = pending.peek();
             if (entry == null || !transmitEntry(entry, now)) {
                 LOG.debug("Queue {} transmitted {} requests", this, i);
                 return;
             }
+            pending.poll();
         }
 
         LOG.debug("Queue {} transmitted {} requests", this, maxTransmit);

@@ -293,6 +293,40 @@ class TransmittingTransmitQueueTest extends AbstractTransmitQueueTest<TransmitQu
         assertEquals(request3, probe.expectMsgClass(RequestEnvelope.class).getMessage());
     }
 
+    @Test
+    void testEnqueueMultipleWhileSlicingPreservesPending() {
+        doReturn(true).when(mockMessageSlicer).slice(any());
+
+        final var request0 = new ModifyTransactionRequestBuilder(TRANSACTION_IDENTIFIER, probe.ref())
+            .setSequence(0L)
+            .build();
+        final var request1 = new TransactionPurgeRequest(TRANSACTION_IDENTIFIER, 1L, probe.ref());
+        final var request2 = new TransactionPurgeRequest(TRANSACTION_IDENTIFIER, 2L, probe.ref());
+
+        final long now = now();
+        final var mockConsumer = createConsumerMock();
+        queue.enqueueOrForward(new ConnectionEntry(request0, mockConsumer, now), now);
+
+        final var sliceOptions = ArgumentCaptor.forClass(SliceOptions.class);
+        verify(mockMessageSlicer).slice(sliceOptions.capture());
+        final var requestEnvelope = assertInstanceOf(RequestEnvelope.class, sliceOptions.getValue().getMessage());
+
+        // First queued request while slicing enters pending; second invokes transmitEntries()
+        queue.enqueueOrForward(new ConnectionEntry(request1, mockConsumer, now), now);
+        queue.enqueueOrForward(new ConnectionEntry(request2, mockConsumer, now), now);
+        verifyNoMoreInteractions(mockMessageSlicer);
+        probe.expectNoMessage();
+        assertEqualRequests(queue.getPending(), request1, request2);
+
+        // Once slicing completes, both pending requests must be transmitted in order
+        queue.complete(new FailureEnvelope(request0.toRequestFailure(mock(RequestException.class)),
+                requestEnvelope.getSessionId(), requestEnvelope.getTxSequence(), 0), 0);
+
+        assertEquals(request1, probe.expectMsgClass(RequestEnvelope.class).getMessage());
+        assertEquals(request2, probe.expectMsgClass(RequestEnvelope.class).getMessage());
+        assertEqualRequests(queue.getPending());
+    }
+
     private static void assertEqualRequests(final Collection<? extends ConnectionEntry> queue,
             final Request<?, ?>... requests) {
         assertEquals(List.of(requests), List.copyOf(Collections2.transform(queue, ConnectionEntry::getRequest)));
