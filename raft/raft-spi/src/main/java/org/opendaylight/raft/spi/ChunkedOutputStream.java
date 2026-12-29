@@ -184,16 +184,18 @@ public final class ChunkedOutputStream extends OutputStream {
             headCount++;
         } while (it.hasNext());
 
-        // Compact initial chunks into a single one
-        final var head = new byte[headSize];
-        int offset = 0;
-        for (int i = 0; i < headCount; ++i) {
-            final var chunk = prevChunks.removeFirst();
-            System.arraycopy(chunk, 0, head, offset, chunk.length);
-            offset += chunk.length;
+        // Compact initial chunks into a single one if there are multiple undersized chunks
+        if (headCount > 1) {
+            final var head = new byte[headSize];
+            int offset = 0;
+            for (int i = 0; i < headCount; ++i) {
+                final var chunk = prevChunks.removeFirst();
+                System.arraycopy(chunk, 0, head, offset, chunk.length);
+                offset += chunk.length;
+            }
+            verify(offset == head.length);
+            prevChunks.addFirst(head);
         }
-        verify(offset == head.length);
-        prevChunks.addFirst(head);
 
         // Now append the current chunk if need be, potentially trimming it
         if (currentOffset == 0) {

@@ -76,6 +76,48 @@ class ChunkedOutputStreamTest {
         }
     }
 
+    @Test
+    void testMaxInitialCapacityTwoChunks() throws Exception {
+        final int size = MAX_ARRAY_SIZE + 1;
+        final var expected = createArray(size);
+        final var maxInitial = new ChunkedOutputStream(MAX_ARRAY_SIZE, MAX_ARRAY_SIZE);
+        try {
+            maxInitial.write(expected);
+        } finally {
+            maxInitial.close();
+        }
+
+        final var array = maxInitial.toByteArray();
+        assertEquals(size, array.size());
+        assertEquals(2, array.chunks().size());
+        assertEquals(MAX_ARRAY_SIZE, array.chunks().get(0).length);
+        assertEquals(1, array.chunks().get(1).length);
+
+        try (var in = array.openStream()) {
+            assertEquals(expected[0] & 0xff, in.read());
+            assertEquals(size - 1, in.available());
+        }
+        try (var in = array.openStream()) {
+            assertArrayEquals(expected, in.readAllBytes());
+        }
+    }
+
+    @Test
+    void testInputStreamNonPositiveSkip() throws Exception {
+        final var expected = createArray(MAX_ARRAY_SIZE + 1);
+        stream.write(expected);
+        stream.close();
+
+        final var array = stream.toByteArray();
+        try (var in = array.openStream()) {
+            assertEquals(0L, in.skip(0L));
+            assertEquals(0L, in.skip(-1L));
+            assertEquals(0L, in.skip(Long.MIN_VALUE));
+            assertEquals(expected.length, in.available());
+            assertArrayEquals(expected, in.readAllBytes());
+        }
+    }
+
     private List<byte[]> assertFinishedStream(final int expectedSize, final int expectedChunks) {
         stream.close();
         final var array = stream.toByteArray();

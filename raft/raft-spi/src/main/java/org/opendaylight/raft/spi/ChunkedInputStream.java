@@ -77,6 +77,10 @@ final class ChunkedInputStream extends InputStream {
     @Override
     @SuppressWarnings("checkstyle:ParameterName")
     public long skip(final long n) {
+        if (n <= 0) {
+            return 0;
+        }
+
         final int result = (int) Math.min(available, n);
 
         int toSkip = result;
