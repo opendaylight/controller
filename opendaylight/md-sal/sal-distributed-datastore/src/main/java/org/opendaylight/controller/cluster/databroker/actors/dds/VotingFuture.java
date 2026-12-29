@@ -90,7 +90,10 @@ final class VotingFuture<T> extends AbstractFuture<T> {
 
         final var t = it.next();
         while (it.hasNext()) {
-            t.addSuppressed(it.next());
+            final var next = it.next();
+            if (next != t) {
+                t.addSuppressed(next);
+            }
         }
         setException(t);
     }

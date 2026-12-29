@@ -129,6 +129,20 @@ public class VotingFutureTest {
         Assert.assertEquals(cause2, suppressed[0]);
     }
 
+    @Test
+    public void testDuplicateVoteNoCause() throws Exception {
+        final RuntimeException sharedCause = new RuntimeException("poison");
+        final RuntimeException otherCause = new RuntimeException("other");
+        future.voteNo(sharedCause);
+        future.voteNo(sharedCause);
+        future.voteNo(otherCause);
+        final Throwable thrown = assertOperationThrowsException(() -> getWithTimeout(future), ExecutionException.class);
+        Assert.assertEquals(sharedCause, thrown.getCause());
+        final Throwable[] suppressed = thrown.getCause().getSuppressed();
+        Assert.assertEquals(1, suppressed.length);
+        Assert.assertEquals(otherCause, suppressed[0]);
+    }
+
     private static void checkException(final Future<Object> future, final RuntimeException cause) throws Exception {
         final Throwable thrown = assertOperationThrowsException(() -> getWithTimeout(future), ExecutionException.class);
         Assert.assertEquals(cause, thrown.getCause());
