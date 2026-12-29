@@ -24,6 +24,8 @@ import static org.opendaylight.controller.cluster.raft.RaftActorTestKit.awaitSna
 
 import com.google.common.base.Stopwatch;
 import com.google.common.util.concurrent.Uninterruptibles;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +72,10 @@ import org.opendaylight.controller.cluster.raft.spi.LogEntry;
 import org.opendaylight.controller.cluster.raft.spi.PropertiesTermInfoStore;
 import org.opendaylight.raft.api.EntryInfo;
 import org.opendaylight.raft.api.TermInfo;
+import org.opendaylight.raft.spi.ByteArray;
+import org.opendaylight.raft.spi.CompressionType;
+import org.opendaylight.raft.spi.Lz4SnapshotSource;
+import org.opendaylight.raft.spi.PlainSnapshotSource;
 import org.opendaylight.raft.spi.WellKnownRaftPolicy;
 
 class FollowerTest extends AbstractRaftActorBehaviorTest<Follower> {
@@ -1342,6 +1348,29 @@ class FollowerTest extends AbstractRaftActorBehaviorTest<Follower> {
 
         final var expVotedFor = rpc instanceof RequestVote rv ? rv.getCandidateId() : null;
         assertEquals("New votedFor", expVotedFor, actorContext.termInfo().votedFor());
+    }
+
+    @Test
+    void testGuessSourceDetectsValidLz4AndFallsBackForPlainOrCorrupt() throws Exception {
+        final var plain = "snapshot-payload-for-lz4-detection".getBytes(StandardCharsets.UTF_8);
+
+        // Plain uncompressed bytes must stay PlainSnapshotSource
+        assertInstanceOf(PlainSnapshotSource.class, Follower.guessSource(ByteArray.wrap(plain)));
+
+        // Valid LZ4-compressed bytes must be detected as Lz4SnapshotSource and decompress cleanly
+        final var compressed = new ByteArrayOutputStream();
+        try (var out = CompressionType.LZ4.encodeOutput(compressed)) {
+            out.write(plain);
+        }
+        final var detected = assertInstanceOf(Lz4SnapshotSource.class,
+            Follower.guessSource(ByteArray.wrap(compressed.toByteArray())));
+        try (var in = detected.toPlainSource().io().openStream()) {
+            assertArrayEquals(plain, in.readAllBytes());
+        }
+
+        // Bytes starting with LZ4 magic (little-endian 0x184D2204) but invalid frame header must fall back
+        final var corruptLz4 = new byte[] { 0x04, 0x22, 0x4D, 0x18, 0x00, 0x00, 0x00, 0x00 };
+        assertInstanceOf(PlainSnapshotSource.class, Follower.guessSource(ByteArray.wrap(corruptLz4)));
     }
 
     @Override
