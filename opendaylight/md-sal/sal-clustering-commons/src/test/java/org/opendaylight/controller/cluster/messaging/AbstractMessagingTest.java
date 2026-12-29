@@ -66,7 +66,7 @@ public class AbstractMessagingTest {
         doReturn(mockInputStream).when(mockByteSource).openBufferedStream();
         doReturn(10L).when(mockByteSource).size();
 
-        doReturn(0).when(mockInputStream).read(any(byte[].class));
+        doReturn(0).when(mockInputStream).readNBytes(any(byte[].class), anyInt(), anyInt());
     }
 
     @AfterClass
