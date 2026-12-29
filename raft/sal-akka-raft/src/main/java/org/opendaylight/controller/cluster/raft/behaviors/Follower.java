@@ -703,19 +703,22 @@ public class Follower extends RaftActorBehavior {
         return compression != null ? compression.nativeSource(io) : guessSource(io);
     }
 
+    @VisibleForTesting
     @NonNullByDefault
-    private static SnapshotSource guessSource(final SizedStreamSource io) {
+    static SnapshotSource guessSource(final SizedStreamSource io) {
         // LZ4 Frame Header is at least 7 bytes
         if (io.size() < 7) {
             return new PlainSnapshotSource(io);
         }
 
         try (var in = io.openDataInput()) {
-            final var magic = in.readInt();
+            final var magic = Integer.reverseBytes(in.readInt());
             if (magic == 0x184D2204) {
                 // Try deserialization
                 final var src = CompressionType.LZ4.nativeSource(io);
-                src.io().openStream().close();
+                try (var decompressed = src.toPlainSource().io().openStream()) {
+                    decompressed.readNBytes(1);
+                }
                 return src;
             }
         } catch (IOException e) {
